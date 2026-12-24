@@ -19,7 +19,13 @@ Each refresh is a real request: it reads the whole cached context at the cache-r
 - `/cache-keepalive:keepwarm on|off|status`
 - In `/config`: **Refreshes per break** (default 1) and **Smallest context to refresh** (default 30,000 tokens)
 
-Requires Node.js 20 or later on `PATH`. Has no effect in one-shot `claude -p` runs, which exit before a refresh is due.
+Requires Node.js 20 or later on `PATH`.
+
+It stays out of `claude -p` and Agent SDK runs. Claude Code does not exit until a waiting wake-up hook finishes, so a refresh there would hold a script open for minutes.
+
+## Tested
+
+Refreshes were confirmed as cache hits in Orca chats on macOS. Terminal sessions, IDE extensions, Windows and Linux are untested.
 
 ## Layout
 

@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import {
@@ -7,6 +8,7 @@ import {
   REFRESH_MARKER,
   refreshesSinceLastPrompt
 } from './claude-transcript.mjs'
+import { isInteractiveHost } from './interactive-host.mjs'
 import { KeepaliveState } from './keepalive-state.mjs'
 import { canStillRefresh, planRefresh } from './refresh-policy.mjs'
 
@@ -17,6 +19,15 @@ const TRANSCRIPT_SETTLE_MS = 2_000
 function option(name, fallback) {
   const value = Number.parseFloat(process.env[`CLAUDE_PLUGIN_OPTION_${name}`] ?? '')
   return Number.isFinite(value) ? value : fallback
+}
+
+function parentCommand() {
+  if (process.platform === 'win32') return ''
+  try {
+    return execFileSync('ps', ['-o', 'command=', '-p', String(process.ppid)], { encoding: 'utf8' })
+  } catch {
+    return ''
+  }
 }
 
 async function refreshWhenDue(input, state) {
@@ -55,7 +66,7 @@ const input = JSON.parse(readFileSync(0, 'utf8'))
 const state = new KeepaliveState(process.env.CLAUDE_PLUGIN_DATA)
 if (process.argv[2] === 'end') {
   state.stopWaiting(input.session_id)
-} else {
+} else if (isInteractiveHost(process.env.CLAUDE_CODE_ENTRYPOINT, parentCommand())) {
   const refresh = await refreshWhenDue(input, state)
   if (state.isWaiting(input.session_id)) state.stopWaiting(input.session_id)
   if (refresh) {

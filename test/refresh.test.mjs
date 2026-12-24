@@ -6,6 +6,7 @@ import {
   REFRESH_MARKER,
   refreshesSinceLastPrompt
 } from '../src/claude-transcript.mjs'
+import { isInteractiveHost } from '../src/interactive-host.mjs'
 import { canStillRefresh, planRefresh } from '../src/refresh-policy.mjs'
 
 const T0 = Date.parse('2026-01-01T00:00:00Z')
@@ -60,4 +61,12 @@ test('a new message or a model switch cancels the refresh, bookkeeping rows do n
   assert.equal(hasActivitySince([prompt(5, 'hi'), { type: 'system', subtype: 'stop_hook_summary', timestamp: stamp(11) }], since), false)
   assert.equal(hasActivitySince([prompt(20, 'more')], since), true)
   assert.equal(hasActivitySince([{ type: 'system', subtype: 'local_command', timestamp: stamp(20) }], since), true)
+})
+
+test('scripts are never held open, chats and terminals are kept warm', () => {
+  assert.equal(isInteractiveHost('cli', 'claude --resume abc'), true)
+  assert.equal(isInteractiveHost('orca', 'claude -p --input-format stream-json --verbose'), true)
+  assert.equal(isInteractiveHost('sdk-cli', 'claude -p hello'), false)
+  assert.equal(isInteractiveHost('orca', 'claude -p hello'), false)
+  assert.equal(isInteractiveHost('sdk-ts', 'claude --input-format stream-json'), false)
 })
