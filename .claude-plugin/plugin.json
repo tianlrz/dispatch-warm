@@ -1,0 +1,26 @@
+{
+  "name": "cache-keepalive",
+  "version": "0.1.0",
+  "description": "Refresh Claude's five-minute prompt cache once while a session sits idle, so a short break does not force a full rebuild.",
+  "author": {
+    "name": "tianlrz"
+  },
+  "license": "MIT",
+  "userConfig": {
+    "renewals": {
+      "type": "number",
+      "title": "Refreshes per break",
+      "description": "How many times to refresh while you are away. 1 keeps the cache for about 9.5 minutes; each extra one adds about 4.5.",
+      "default": 1,
+      "min": 0,
+      "max": 12
+    },
+    "min_context_tokens": {
+      "type": "number",
+      "title": "Smallest context to refresh",
+      "description": "Skip conversations with fewer cached tokens than this.",
+      "default": 30000,
+      "min": 0
+    }
+  }
+}

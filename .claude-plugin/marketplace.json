@@ -1,0 +1,14 @@
+{
+  "name": "cache-keepalive",
+  "description": "Keeps Claude prompt caches warm through short breaks.",
+  "owner": {
+    "name": "tianlrz"
+  },
+  "plugins": [
+    {
+      "name": "cache-keepalive",
+      "source": "./",
+      "description": "Refresh Claude's five-minute prompt cache once while a session sits idle."
+    }
+  ]
+}
