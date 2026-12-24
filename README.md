@@ -5,14 +5,14 @@ A Claude Code plugin that refreshes Claude's five-minute prompt cache while a se
 ## How it works
 
 1. When Claude finishes a reply, a background hook waits until 30 seconds before the cache expires.
-2. If nothing has happened since, it wakes the session with a one-line prompt that Claude answers with `ok`. That request reads the cache, which restarts its five minutes.
+2. If nothing has happened since, it wakes the session with a short prompt. That request reads the cache, which restarts its five minutes. On the last refresh Claude replies with the time the cache expires, so a host that shows replies as notifications, such as Orca, also reminds you to come back.
 3. After the allowed number of refreshes, it lets the cache expire.
 
 It skips the refresh when you have sent a message, switched models, compacted or cleared the conversation, when the computer slept past the expiry, when the session uses a one-hour cache, or when a scheduled wake-up is pending.
 
 ## Cost
 
-Each refresh is a real request: it reads the whole cached context at the cache-read price and adds a short prompt and an `ok` to the conversation.
+Each refresh is a real request: it reads the whole cached context at the cache-read price and adds a short prompt and a one-line reply to the conversation.
 
 ## Use
 
