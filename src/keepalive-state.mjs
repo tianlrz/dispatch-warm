@@ -3,6 +3,7 @@ import {
   existsSync,
   mkdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync
 } from 'node:fs'
@@ -40,8 +41,16 @@ export class KeepaliveState {
 
   /** Lifts the session's refresh limit for twelve hours. Without a count there is no limit. */
   pin(sessionId, renewals, now = Date.now()) {
+    const file = this.#sessionFile(this.pinDirectory, sessionId)
+    const tmp = `${file}.${process.pid}.${now}.tmp`
     const pin = { renewals, until: now + PIN_MS }
-    writeFileSync(this.#sessionFile(this.pinDirectory, sessionId), JSON.stringify(pin))
+    writeFileSync(tmp, JSON.stringify(pin))
+    try {
+      renameSync(tmp, file)
+    } catch (error) {
+      rmSync(tmp, { force: true })
+      throw error
+    }
   }
 
   unpin(sessionId) {
@@ -51,8 +60,13 @@ export class KeepaliveState {
   pinned(sessionId, now = Date.now()) {
     try {
       const file = this.#sessionFile(this.pinDirectory, sessionId)
-      const { renewals = Infinity, until } = JSON.parse(readFileSync(file, 'utf8'))
-      return now < until ? { renewals, until } : null
+      const data = JSON.parse(readFileSync(file, 'utf8'))
+      if (!data || typeof data !== 'object' || !Number.isFinite(data.until) || now >= data.until) {
+        return null
+      }
+      const renewals = data.renewals === undefined ? Infinity : data.renewals
+      if (renewals !== Infinity && (!Number.isInteger(renewals) || renewals < 1)) return null
+      return { renewals, until: data.until }
     } catch {
       return null
     }
