@@ -8,13 +8,17 @@ import {
 } from 'node:fs'
 import { join } from 'node:path'
 
-/** On/off switch, the one waiting process per session, and the refresh log. */
+const PIN_MS = 12 * 60 * 60_000
+
+/** On/off switch, per-session pins, the one waiting process per session, and the refresh log. */
 export class KeepaliveState {
   constructor(directory) {
     this.offFile = join(directory, 'off')
     this.logFile = join(directory, 'refreshes.jsonl')
     this.waitingDirectory = join(directory, 'waiting')
+    this.pinDirectory = join(directory, 'pinned')
     mkdirSync(this.waitingDirectory, { recursive: true })
+    mkdirSync(this.pinDirectory, { recursive: true })
   }
 
   get enabled() {
@@ -26,8 +30,32 @@ export class KeepaliveState {
     else writeFileSync(this.offFile, '')
   }
 
+  #sessionFile(directory, sessionId) {
+    return join(directory, sessionId.replace(/[^\w-]/g, '_'))
+  }
+
   #waitingFile(sessionId) {
-    return join(this.waitingDirectory, sessionId.replace(/[^\w-]/g, '_'))
+    return this.#sessionFile(this.waitingDirectory, sessionId)
+  }
+
+  /** Lifts the session's refresh limit for twelve hours. Without a count there is no limit. */
+  pin(sessionId, renewals, now = Date.now()) {
+    const pin = { renewals, until: now + PIN_MS }
+    writeFileSync(this.#sessionFile(this.pinDirectory, sessionId), JSON.stringify(pin))
+  }
+
+  unpin(sessionId) {
+    rmSync(this.#sessionFile(this.pinDirectory, sessionId), { force: true })
+  }
+
+  pinned(sessionId, now = Date.now()) {
+    try {
+      const file = this.#sessionFile(this.pinDirectory, sessionId)
+      const { renewals = Infinity, until } = JSON.parse(readFileSync(file, 'utf8'))
+      return now < until ? { renewals, until } : null
+    } catch {
+      return null
+    }
   }
 
   /** The newest wait wins, so an older one finds another pid here and leaves. */

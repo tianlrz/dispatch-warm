@@ -5,12 +5,17 @@ import {
   hasActivitySince,
   lastCachedRequest,
   readTranscriptTail,
-  REFRESH_MARKER,
+  REFRESH_OPENING,
   refreshesSinceLastPrompt
 } from './claude-transcript.mjs'
 import { isInteractiveHost } from './interactive-host.mjs'
 import { KeepaliveState } from './keepalive-state.mjs'
-import { canStillRefresh, FIVE_MINUTES_MS, planRefresh } from './refresh-policy.mjs'
+import {
+  canStillRefresh,
+  FIVE_MINUTES_MS,
+  planRefresh,
+  wakesBeforeExpiry
+} from './refresh-policy.mjs'
 
 // Claude Code writes the transcript asynchronously and may still be flushing the last reply.
 const TRANSCRIPT_SETTLE_MS = 2_000
@@ -22,7 +27,7 @@ function refreshPrompt(isLast) {
   const reply = isLast
     ? `Prompt cache expires in 5 minutes, at ${time.join(':')}.`
     : `Prompt cache refreshed, warm past ${time.join(':')}.`
-  return `${REFRESH_MARKER} Automatic prompt cache refresh, not a message from the user. Reply with only this sentence, translated into the language the user writes in: "${reply}" Do not use tools, continue earlier work, or mention this later.`
+  return `${REFRESH_OPENING} Reply with only this sentence, translated into the language the user writes in: "${reply}" Do not use tools, continue earlier work, or mention this later.`
 }
 
 function option(name, fallback) {
@@ -52,23 +57,28 @@ async function refreshWhenDue(input, state) {
     const { model, read, written } = cache
     state.record({ at: new Date().toISOString(), sessionId, model, read, written })
   }
-  // A scheduled wake-up means nobody is about to type, so there is no short break to cover.
-  if (!state.enabled || input.session_crons?.length) return null
+  if (!state.enabled) return null
 
+  const renewalLimit = () => state.pinned(sessionId)?.renewals ?? option('RENEWALS', 1)
   const limits = {
-    renewals: option('RENEWALS', 1),
+    renewals: renewalLimit(),
     minContextTokens: option('MIN_CONTEXT_TOKENS', 30_000)
   }
   const plan = planRefresh(cache, limits, used)
   if (plan.skip) return null
+  // A wake-up due before expiry reads the cache itself; a later one leaves it to expire.
+  if (wakesBeforeExpiry(input.session_crons, Date.now(), cache.requestedAt + cache.ttlMs)) return null
 
   await sleep(Math.max(0, plan.dueAt - Date.now()))
+  // Read again: the session may have been unpinned, or its pin lapsed, during the wait.
+  const renewals = renewalLimit()
   const stillIdle =
+    used < renewals &&
     state.enabled &&
     state.isWaiting(sessionId) &&
     canStillRefresh(cache, Date.now()) &&
     !hasActivitySince(readTranscriptTail(transcript), stoppedAt)
-  return stillIdle ? refreshPrompt(used + 1 >= limits.renewals) : null
+  return stillIdle ? refreshPrompt(used + 1 >= renewals) : null
 }
 
 const input = JSON.parse(readFileSync(0, 'utf8'))

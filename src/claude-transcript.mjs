@@ -2,6 +2,13 @@ import { closeSync, fstatSync, openSync, readSync } from 'node:fs'
 import { FIVE_MINUTES_MS } from './refresh-policy.mjs'
 
 export const REFRESH_MARKER = '[cache-keepalive]'
+export const REFRESH_OPENING = `${REFRESH_MARKER} Automatic prompt cache refresh, not a message from the user.`
+// A wake-up starts with Claude Code's hook envelope. A message that quotes one has other text first.
+const WAKE_UP = new RegExp(
+  '^(?:<task-notification>\\s*<summary>Stop hook feedback</summary>\\s*</task-notification>\\s*)?' +
+    '(?:<system-reminder>\\s*)?(?:Stop hook blocking error from command "[^"\\n]*": )?' +
+    REFRESH_OPENING.replace(/[[\]().]/g, '\\$&')
+)
 const TAIL_BYTES = 4 * 1024 * 1024
 
 /** Main-conversation rows from the end of the transcript, oldest first. */
@@ -63,6 +70,14 @@ function promptText(row) {
   return content.map((block) => block.text ?? '').join('')
 }
 
+/** Rows that do not record where they came from are judged by their text alone. */
+function isRefresh(row, text) {
+  const fromElsewhere =
+    (row.origin && row.origin.kind !== 'task-notification') ||
+    (row.promptSource && row.promptSource !== 'system')
+  return !fromElsewhere && WAKE_UP.test(text)
+}
+
 /** Refreshes sent back to back since something other than this plugin last started a turn. */
 export function refreshesSinceLastPrompt(rows) {
   let count = 0
@@ -70,7 +85,7 @@ export function refreshesSinceLastPrompt(rows) {
     if (row.subtype === 'compact_boundary') break
     const text = promptText(row)
     if (text === null) continue
-    if (!text.includes(REFRESH_MARKER)) break
+    if (!isRefresh(row, text)) break
     count++
   }
   return count
