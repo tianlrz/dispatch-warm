@@ -1,6 +1,6 @@
 {
   "name": "cache-keepalive",
-  "description": "Keeps Claude prompt caches warm through short breaks.",
+  "description": "Keeps Claude prompt caches warm through short breaks and subagent waits.",
   "owner": {
     "name": "tianlrz"
   },
@@ -8,7 +8,7 @@
     {
       "name": "cache-keepalive",
       "source": "./",
-      "description": "Refresh Claude's five-minute prompt cache once while a session sits idle."
+      "description": "Refresh Claude's five-minute prompt cache while a session sits idle (once per break by default, or repeatedly when pinned)."
     }
   ]
 }

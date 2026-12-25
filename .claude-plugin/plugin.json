@@ -1,7 +1,7 @@
 {
   "name": "cache-keepalive",
-  "version": "0.1.0",
-  "description": "Refresh Claude's five-minute prompt cache once while a session sits idle, so a short break does not force a full rebuild.",
+  "version": "0.2.0",
+  "description": "Refresh Claude's five-minute prompt cache while a session sits idle (once per break by default, or repeatedly when pinned), so short breaks and subagent waits do not force a full rebuild.",
   "author": {
     "name": "tianlrz"
   },
