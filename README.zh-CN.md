@@ -10,6 +10,15 @@ Anthropic 的 5 分钟提示缓存在无请求 5 分钟后过期。最常见受�
 
 默认情况下，插件每次空闲休息续期 1 次，把缓存保活时间从 5 分钟延长到约 9.5 分钟。你也可以对单个会话执行 `pin`，在更长的等待期间持续续期。
 
+## 谁需要它
+
+缓存能留多久由 Claude Code 决定（见[官方文档](https://code.claude.com/docs/en/prompt-caching)）：
+
+- **多半不需要**：用 Claude 订阅、且没超出套餐额度。这时主对话默认就是 1 小时缓存，插件会自动跳过。
+- **用得上**：主对话用的是 5 分钟缓存。比如用 API key 或云平台、超出套餐后按量付费，或者你自己设成了 5 分钟（`promptCacheTtl` 设为 `5m`，或 `FORCE_PROMPT_CACHING_5M=1`）。
+
+也可以不装插件，直接把 `promptCacheTtl` 设成 `1h`。区别是 1 小时缓存的写入价是基础输入价的 2 倍，5 分钟的是 1.25 倍；而且这个设置对范围内所有主对话都生效。Kettu、Orca 这类软件派出去的每个任务都是独立会话，也会一起变成 1 小时。用这个插件，可以只 `pin` 负责等汇报的那一个会话。
+
 ## 工作方式
 
 1. Claude 回复结束后，后台 `Stop` hook（`asyncRewake`）会等到缓存过期前 30 秒。
@@ -90,7 +99,7 @@ node src/keepwarm-command.mjs <插件数据目录> "unpin" <session id>
 
 ## 已知限制与测试范围
 
-- 已在 macOS 的 Orca 对话中实测确认续期请求命中缓存。
+- 已在 macOS 的 Orca 和 Kettu 对话中实测确认续期请求命中缓存。
 - 终端会话、IDE 扩展、Windows 和 Linux 尚未做过完整的 Claude Code 端到端测试。
 - 在 Windows 上无法通过 `ps` 检查父进程命令行，因此在另一个交互会话里启动的 `claude -p` 可能无法被识别为一次性运行。
 - 续期提示和一行回复会写入对话历史。

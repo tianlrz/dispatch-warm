@@ -10,6 +10,15 @@ Anthropic's five-minute prompt cache expires after five minutes without a reques
 
 By default, this plugin refreshes the cache once per idle break, keeping it warm for about 9.5 minutes instead of 5. You can also pin a specific session so it keeps refreshing through longer waits.
 
+## Who needs it
+
+Claude Code picks the cache lifetime for you ([docs](https://code.claude.com/docs/en/prompt-caching)):
+
+- **You probably don't need it** on a Claude subscription within your plan's included usage: the main conversation already gets the one-hour cache, and this plugin skips it.
+- **It can help** when the main conversation uses the five-minute cache: with an API key or a cloud provider, on usage credits past your plan's limit, or when you chose five minutes yourself (`promptCacheTtl` set to `5m`, or `FORCE_PROMPT_CACHING_5M=1`).
+
+You can also set `promptCacheTtl` to `1h` instead of using this plugin. One-hour cache writes cost 2x the base input price instead of 1.25x, and the setting applies to every main conversation it covers. In apps that start each task as a session of its own, such as Kettu or Orca, that includes the dispatched tasks. This plugin lets you pin only the session that waits for them.
+
 ## How it works
 
 1. When Claude finishes a reply, a background `Stop` hook (`asyncRewake`) waits until 30 seconds before the cache expires.
@@ -90,7 +99,7 @@ Pinning without a limit fits sessions that dispatch work and will receive report
 
 ## Known limitations and testing status
 
-- Live refreshes were confirmed as cache hits in Orca chats on macOS.
+- Live refreshes were confirmed as cache hits in Orca and Kettu chats on macOS.
 - Terminal sessions, IDE extensions, Windows, and Linux have not been tested end-to-end with Claude Code.
 - On Windows, the plugin cannot inspect the parent process with `ps`, so a `claude -p` run launched inside another interactive session may not be detected as one-shot.
 - Refresh prompts and one-line replies appear in the conversation transcript.
