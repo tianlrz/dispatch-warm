@@ -40,6 +40,15 @@ const at = (row) => Date.parse(row.timestamp ?? '')
 export function lastCachedRequest(rows) {
   const last = rows.findLastIndex((row) => row.type === 'assistant' && row.message?.usage)
   if (last < 0) return null
+  // A refresh prompt after the last usage-bearing reply means that refresh failed without usage.
+  if (
+    rows.slice(last + 1).some((row) => {
+      const text = promptText(row)
+      return text !== null && isRefresh(row, text)
+    })
+  ) {
+    return null
+  }
   const { message } = rows[last]
   const { usage } = message
   const read = usage.cache_read_input_tokens ?? 0

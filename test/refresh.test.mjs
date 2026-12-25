@@ -44,6 +44,10 @@ test('one-hour caches, small contexts and failed requests are left alone', () =>
   assert.ok(planRefresh(lastCachedRequest([prompt(0, 'hi'), reply(5, 'a', small)]), limits, 0).skip)
   const failed = { cache_read_input_tokens: 0, cache_creation_input_tokens: 0 }
   assert.equal(lastCachedRequest([prompt(0, 'hi'), reply(5, 'a', failed)]), null)
+  const failedNoUsage = [prompt(0, 'hi'), reply(5, 'a', cached), wake(275)]
+  assert.equal(lastCachedRequest(failedNoUsage), null)
+  assert.equal(lastCachedRequest([...failedNoUsage, { type: 'assistant', timestamp: stamp(276), message: { id: 'e' } }]), null)
+  assert.equal(lastCachedRequest([...failedNoUsage, reply(276, 'b', cached)]).requestedAt, T0 + 275_000)
 })
 
 const REFRESH = `${REFRESH_MARKER} Automatic prompt cache refresh, not a message from the user. Reply with exactly "ok".`

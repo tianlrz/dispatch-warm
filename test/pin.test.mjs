@@ -67,3 +67,26 @@ test('after one refresh the hook goes on for a pinned session only', (t) => {
   assert.match(unlimited.stderr, /Prompt cache refreshed, warm past/)
   assert.match(stop('two').stderr, /Prompt cache expires in 5 minutes/)
 })
+
+test('a failed refresh without usage does not retry or log a stale hit on a pinned session', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'keepwarm-'))
+  t.after(() => rmSync(directory, { recursive: true }))
+  const transcript = join(directory, 'transcript.jsonl')
+  const state = new KeepaliveState(directory)
+  state.pin('pinned')
+  const older = new Date(Date.now() - 275_000).toISOString()
+  const newer = new Date(Date.now() - 3_000).toISOString()
+  const rows = [
+    { type: 'user', timestamp: older, message: { content: 'hi' } },
+    { type: 'assistant', timestamp: older, message: { id: 'm', model: 'x', usage: { cache_read_input_tokens: 50_000 } } },
+    { type: 'user', timestamp: newer, message: { content: REFRESH_OPENING } }
+  ]
+  writeFileSync(transcript, rows.map((row) => JSON.stringify(row)).join('\n'))
+  const result = spawnSync('node', [src('claude-code-hook.mjs'), 'stop'], {
+    input: JSON.stringify({ session_id: 'pinned', transcript_path: transcript }),
+    encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PLUGIN_DATA: directory, CLAUDE_CODE_ENTRYPOINT: 'cli' }
+  })
+  assert.equal(result.status, 0)
+  assert.equal(state.refreshes().length, 0)
+})
