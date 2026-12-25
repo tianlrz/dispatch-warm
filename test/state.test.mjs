@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -51,4 +51,44 @@ test('invalid pin files are treated as unpinned and atomic writes leave no temp 
   const status = spawnSync('node', [src('keepwarm-command.mjs'), directory, 'status', 'bad'], { encoding: 'utf8' })
   assert.equal(status.status, 0)
   assert.match(status.stdout, /This session is not pinned\./)
+})
+
+test('a stop hook exits after settling when SessionEnd arrives during the settle wait', async (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'keepwarm-'))
+  t.after(() => rmSync(directory, { recursive: true }))
+  const transcript = join(directory, 'transcript.jsonl')
+  const timestamp = new Date().toISOString()
+  const rows = [
+    { type: 'user', timestamp, message: { content: 'hi' } },
+    { type: 'assistant', timestamp, message: { id: 'm', model: 'x', usage: { cache_read_input_tokens: 50_000 } } }
+  ]
+  writeFileSync(transcript, rows.map((row) => JSON.stringify(row)).join('\n'))
+  const child = spawn('node', [src('claude-code-hook.mjs'), 'stop'], {
+    env: { ...process.env, CLAUDE_PLUGIN_DATA: directory, CLAUDE_CODE_ENTRYPOINT: 'cli' },
+    stdio: ['pipe', 'pipe', 'pipe']
+  })
+  child.stdin.end(JSON.stringify({ session_id: 'ending', transcript_path: transcript }))
+  const endTimer = setTimeout(() => {
+    spawnSync('node', [src('claude-code-hook.mjs'), 'end'], {
+      input: JSON.stringify({ session_id: 'ending' }),
+      env: { ...process.env, CLAUDE_PLUGIN_DATA: directory }
+    })
+  }, 300)
+  const code = await new Promise((resolve, reject) => {
+    const killTimer = setTimeout(() => {
+      child.kill('SIGKILL')
+      reject(new Error('stop hook stayed alive after SessionEnd'))
+    }, 5_000)
+    child.on('exit', (exitCode) => {
+      clearTimeout(killTimer)
+      clearTimeout(endTimer)
+      resolve(exitCode)
+    })
+    child.on('error', (error) => {
+      clearTimeout(killTimer)
+      clearTimeout(endTimer)
+      reject(error)
+    })
+  })
+  assert.equal(code, 0)
 })

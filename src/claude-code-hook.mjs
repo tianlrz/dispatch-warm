@@ -49,6 +49,8 @@ async function refreshWhenDue(input, state) {
   const { session_id: sessionId, transcript_path: transcript } = input
   state.startWaiting(sessionId)
   await sleep(TRANSCRIPT_SETTLE_MS)
+  // Exit promptly if the session ended or a newer Stop hook replaced this wait during the settle.
+  if (!state.isWaiting(sessionId)) return null
 
   const rows = readTranscriptTail(transcript)
   const cache = lastCachedRequest(rows)
