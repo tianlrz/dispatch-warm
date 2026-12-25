@@ -80,10 +80,25 @@ export class KeepaliveState {
   }
 
   refreshes() {
-    if (!existsSync(this.logFile)) return []
-    return readFileSync(this.logFile, 'utf8')
-      .split('\n')
-      .filter(Boolean)
-      .map((line) => JSON.parse(line))
+    let text
+    try {
+      text = readFileSync(this.logFile, 'utf8')
+    } catch {
+      return []
+    }
+    return text.split('\n').flatMap((line) => {
+      if (!line) return []
+      try {
+        const entry = JSON.parse(line)
+        return entry &&
+          typeof entry === 'object' &&
+          Number.isFinite(entry.read) &&
+          Number.isFinite(entry.written)
+          ? [entry]
+          : []
+      } catch {
+        return []
+      }
+    })
   }
 }
