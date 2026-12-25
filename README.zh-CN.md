@@ -1,8 +1,8 @@
-# Cache Keepalive
+# Dispatch Warm
 
 [English](README.md) | 简体中文
 
-一个用于 Claude Code 的插件，在会话空闲时自动续期 Claude 的 5 分钟提示缓存。
+一个用于 Claude Code 的插件：把活派出去等汇报时，让主对话的 5 分钟提示缓存别凉。Dispatch Warm 这个名字说的就是这件事。
 
 ## 解决的问题
 
@@ -26,23 +26,23 @@ Anthropic 的 5 分钟提示缓存在无请求 5 分钟后过期。最常见受�
 在 Claude Code 中运行：
 
 ```text
-/plugin marketplace add tianlrz/cache-keepalive
-/plugin install cache-keepalive@cache-keepalive
+/plugin marketplace add tianlrz/dispatch-warm
+/plugin install dispatch-warm@dispatch-warm
 ```
 
 在 Claude Code 2.1.275 及以上版本中，也可以一步安装：
 
 ```text
-/plugin install cache-keepalive --marketplace tianlrz/cache-keepalive
+/plugin install dispatch-warm --marketplace tianlrz/dispatch-warm
 ```
 
 ## 用法
 
 在 Claude Code 中的命令：
 
-- `/cache-keepalive:keepwarm on` / `off` / `status`：全局开启、关闭，或查看命中统计和当前会话的 pin 状态。
-- `/cache-keepalive:keepwarm pin [count]`：让当前会话持续续期（不限次数，或每次休息最多 `count` 次），有效期 12 小时。再次 `pin` 会重新计时。其他会话仍按默认设置处理。
-- `/cache-keepalive:keepwarm unpin`：取消当前会话的 pin。
+- `/dispatch-warm:keepwarm on` / `off` / `status`：全局开启、关闭，或查看命中统计和当前会话的 pin 状态。
+- `/dispatch-warm:keepwarm pin [count]`：让当前会话持续续期（不限次数，或每次休息最多 `count` 次），有效期 12 小时。再次 `pin` 会重新计时。其他会话仍按默认设置处理。
+- `/dispatch-warm:keepwarm unpin`：取消当前会话的 pin。
 
 在 `/config` 中的配置项：
 
@@ -63,7 +63,7 @@ node src/keepwarm-command.mjs <插件数据目录> "unpin" <session id>
 
 出现以下情况时，插件不会发送续期请求：
 
-- 插件已通过 `/cache-keepalive:keepwarm off` 关闭。
+- 插件已通过 `/dispatch-warm:keepwarm off` 关闭。
 - 等待期间你发了新消息、切换了模型、执行了本地命令，或压缩/清空了对话。
 - 会话已结束，或新的 `Stop` hook 取代了当前等待。
 - 电脑睡眠导致已接近或超过过期时间（距离过期不足 8 秒）。
@@ -102,7 +102,7 @@ node src/keepwarm-command.mjs <插件数据目录> "unpin" <session id>
 在 Claude Code 中运行：
 
 ```text
-/plugin uninstall cache-keepalive@cache-keepalive
+/plugin uninstall dispatch-warm@dispatch-warm
 ```
 
 也可以打开 `/plugin`，在 Installed 标签页卸载。默认情况下，卸载该插件的最后一份安装时，Claude Code 会删除它的数据目录（如需保留日志，请参考 Claude Code 文档中的 `--keep-data`）。
@@ -114,7 +114,7 @@ node src/keepwarm-command.mjs <插件数据目录> "unpin" <session id>
 - `src/claude-transcript.mjs`：读取 transcript 尾部，识别缓存和续期记录
 - `src/claude-code-hook.mjs`：`Stop` 和 `SessionEnd` hook 入口
 - `src/keepalive-state.mjs`：开关、按会话 pin、等待锁和续期日志
-- `src/keepwarm-command.mjs`：`/cache-keepalive:keepwarm` 背后的 CLI
+- `src/keepwarm-command.mjs`：`/dispatch-warm:keepwarm` 背后的 CLI
 - `src/interactive-host.mjs`：`claude -p` 和 Agent SDK 识别
 
 运行测试：`npm test` 或 `node --test`。

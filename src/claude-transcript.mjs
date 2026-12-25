@@ -1,13 +1,17 @@
 import { closeSync, fstatSync, openSync, readSync } from 'node:fs'
 import { FIVE_MINUTES_MS } from './refresh-policy.mjs'
 
-export const REFRESH_MARKER = '[cache-keepalive]'
-export const REFRESH_OPENING = `${REFRESH_MARKER} Automatic prompt cache refresh, not a message from the user.`
+export const REFRESH_MARKER = '[dispatch-warm]'
+// Recognize prompts left in the same session before the rename from cache-keepalive.
+const LEGACY_REFRESH_MARKER = '[cache-keepalive]'
+const REFRESH_BODY = ' Automatic prompt cache refresh, not a message from the user.'
+export const REFRESH_OPENING = `${REFRESH_MARKER}${REFRESH_BODY}`
+const escape = (text) => text.replace(/[[\]().]/g, '\\$&')
 // A wake-up starts with Claude Code's hook envelope. A message that quotes one has other text first.
 const WAKE_UP = new RegExp(
   '^(?:<task-notification>\\s*<summary>Stop hook feedback</summary>\\s*</task-notification>\\s*)?' +
     '(?:<system-reminder>\\s*)?(?:Stop hook blocking error from command "[^"\\n]*": )?' +
-    REFRESH_OPENING.replace(/[[\]().]/g, '\\$&')
+    `(?:${escape(REFRESH_MARKER)}|${escape(LEGACY_REFRESH_MARKER)})${escape(REFRESH_BODY)}`
 )
 const TAIL_BYTES = 4 * 1024 * 1024
 

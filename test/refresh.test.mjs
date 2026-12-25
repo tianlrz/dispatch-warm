@@ -72,7 +72,15 @@ test('only the wake-up itself counts as a refresh, not a message that mentions o
   const count = (row) => refreshesSinceLastPrompt([prompt(0, 'hi'), row])
   const sent = (content) => ({ ...prompt(10, content), promptSource: 'sdk' })
   assert.equal(count(wake(10)), 1)
+  const legacyWake = {
+    ...wake(10),
+    message: {
+      content: envelope.replace(REFRESH_MARKER, '[cache-keepalive]')
+    }
+  }
+  assert.equal(count(legacyWake), 1)
   assert.equal(count(sent(`A report.\n- ${REFRESH_MARKER} is a plugin`)), 0)
+  assert.equal(count(sent(`A report.\n- [cache-keepalive] is a plugin`)), 0)
   assert.equal(count(sent([{ type: 'text', text: `- ${REFRESH_MARKER} notes` }, { type: 'text', text: 'done' }])), 0)
   assert.equal(count(prompt(10, `Why did I get this?\n${envelope}`)), 0)
   assert.equal(count(prompt(10, `${REFRESH_MARKER} is broken, please fix`)), 0)

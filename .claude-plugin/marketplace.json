@@ -1,12 +1,12 @@
 {
-  "name": "cache-keepalive",
+  "name": "dispatch-warm",
   "description": "Keeps Claude prompt caches warm through short breaks and subagent waits.",
   "owner": {
     "name": "tianlrz"
   },
   "plugins": [
     {
-      "name": "cache-keepalive",
+      "name": "dispatch-warm",
       "source": "./",
       "description": "Refresh Claude's five-minute prompt cache while a session sits idle (once per break by default, or repeatedly when pinned)."
     }

@@ -26,7 +26,7 @@ const refreshes = state.refreshes()
 const hits = refreshes.filter(({ read, written }) => read > written).length
 const tokens = refreshes.reduce((sum, { read }) => sum + read, 0)
 console.log(
-  `Cache Keepalive is ${state.enabled ? 'on' : 'off'}. ` +
+  `Dispatch Warm is ${state.enabled ? 'on' : 'off'}. ` +
     (refreshes.length
       ? `${hits} of ${refreshes.length} refreshes hit the cache, ${tokens.toLocaleString('en-US')} tokens read.`
       : 'No refreshes yet.') +

@@ -1,8 +1,8 @@
-# Cache Keepalive
+# Dispatch Warm
 
 English | [简体中文](README.zh-CN.md)
 
-A Claude Code plugin that refreshes Claude's five-minute prompt cache while a session sits idle.
+A Claude Code plugin that keeps the main conversation's five-minute prompt cache warm while dispatched work runs and reports back. Dispatch Warm is named for that job: send work out, wait for replies, keep the main context from going cold.
 
 ## Problem
 
@@ -26,23 +26,23 @@ Requires Node.js 20 or later on `PATH`.
 Inside Claude Code:
 
 ```text
-/plugin marketplace add tianlrz/cache-keepalive
-/plugin install cache-keepalive@cache-keepalive
+/plugin marketplace add tianlrz/dispatch-warm
+/plugin install dispatch-warm@dispatch-warm
 ```
 
 On Claude Code 2.1.275 or later, you can also install in one step:
 
 ```text
-/plugin install cache-keepalive --marketplace tianlrz/cache-keepalive
+/plugin install dispatch-warm --marketplace tianlrz/dispatch-warm
 ```
 
 ## Usage
 
 Commands inside Claude Code:
 
-- `/cache-keepalive:keepwarm on` / `off` / `status`: toggle the plugin globally or print hit stats and the current session's pin state.
-- `/cache-keepalive:keepwarm pin [count]`: keep refreshing this session with no limit, or up to `count` times per break, for 12 hours. Pin again to restart the 12-hour clock. Other sessions keep the default.
-- `/cache-keepalive:keepwarm unpin`: remove the pin from this session.
+- `/dispatch-warm:keepwarm on` / `off` / `status`: toggle the plugin globally or print hit stats and the current session's pin state.
+- `/dispatch-warm:keepwarm pin [count]`: keep refreshing this session with no limit, or up to `count` times per break, for 12 hours. Pin again to restart the 12-hour clock. Other sessions keep the default.
+- `/dispatch-warm:keepwarm unpin`: remove the pin from this session.
 
 Settings in `/config`:
 
@@ -63,7 +63,7 @@ If the session has already stopped waiting, pinning takes effect after its next 
 
 The plugin does not send a refresh when:
 
-- The plugin is turned off with `/cache-keepalive:keepwarm off`.
+- The plugin is turned off with `/dispatch-warm:keepwarm off`.
 - You sent a message, switched models, ran a local command, or compacted/cleared the conversation during the wait.
 - The session ended or a newer `Stop` hook replaced this wait.
 - The computer slept past the expiry window (less than 8 seconds left before expiry).
@@ -102,7 +102,7 @@ Pinning without a limit fits sessions that dispatch work and will receive report
 Inside Claude Code:
 
 ```text
-/plugin uninstall cache-keepalive@cache-keepalive
+/plugin uninstall dispatch-warm@dispatch-warm
 ```
 
 You can also open `/plugin` and remove it from the Installed tab. By default, Claude Code deletes the plugin's data directory when its only remaining installation is removed (see `--keep-data` in the Claude Code docs if you want to keep logs).
@@ -114,7 +114,7 @@ You can also open `/plugin` and remove it from the Installed tab. By default, Cl
 - `src/claude-transcript.mjs`: transcript tail reader and cache/refresh detection
 - `src/claude-code-hook.mjs`: `Stop` and `SessionEnd` hook entry point
 - `src/keepalive-state.mjs`: on/off switch, per-session pins, waiting lock, and refresh log
-- `src/keepwarm-command.mjs`: CLI backing `/cache-keepalive:keepwarm`
+- `src/keepwarm-command.mjs`: CLI backing `/dispatch-warm:keepwarm`
 - `src/interactive-host.mjs`: `claude -p` and Agent SDK guard
 
 Run tests with `npm test` or `node --test`.
